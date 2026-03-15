@@ -1,0 +1,89 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Select Locations</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        #map {
+            height: 90vh;
+            width: 100%;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+        }
+
+        button {
+            margin: 15px;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            color: white;
+        }
+
+        #submitBtn {
+            background-color: black;
+        }
+    </style>
+</head>
+<body>
+    <h2>Click on the map to select locations (1st is Hub, rest are Deliveries)</h2>
+    <div id="map"></div>
+    <button id="submitBtn" onclick="submitLocations()">SUBMIT</button>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        const map = L.map('map').setView([28.6139, 77.2090], 7); // Center at Delhi
+        const locations = [];
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        function reverseGeocode(lat, lng, callback) {
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)
+                .then(response => response.json())
+                .then(data => {
+                    const address = data.display_name || "Unknown";
+                    callback(address);
+                })
+                .catch(() => callback("Unknown"));
+        }
+
+        map.on('click', function (e) {
+            const { lat, lng } = e.latlng;
+            reverseGeocode(lat, lng, function (address) {
+                locations.push({ lat, lng, address });
+                L.marker([lat, lng]).addTo(map)
+                    .bindPopup(`<b>${address}</b>`)
+                    .openPopup();
+            });
+        });
+
+        function submitLocations() {
+            if (locations.length < 2) {
+                alert("Please select at least 2 locations (1 hub + 1 delivery).");
+                return;
+            }
+
+            const json = JSON.stringify(locations, null, 2);
+            const blob = new Blob([json], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "selected_locations.json";
+            a.click();
+
+            window.close(); // Will close the tab if opened via Python's webbrowser
+        }
+    </script>
+</body>
+</html>

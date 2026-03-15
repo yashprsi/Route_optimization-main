@@ -1,0 +1,80 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Select 5 Locations</title>
+    <style>
+        #map {
+            height: 90vh;
+            width: 100%;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+        }
+
+        button {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 1000;
+            padding: 10px 20px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <button onclick="submitLocations()">Submit</button>
+    <div id="map"></div>
+
+    <script>
+        let map;
+        let markers = [];
+
+        function initMap() {
+            map = new google.maps.Map(document.getElementById("map"), {
+                center: { lat: 28.6139, lng: 77.2090 },
+                zoom: 6,
+            });
+
+            map.addListener("click", (e) => {
+                if (markers.length < 5) {
+                    const marker = new google.maps.Marker({
+                        position: e.latLng,
+                        map: map,
+                        label: (markers.length + 1).toString(),
+                    });
+                    markers.push(marker);
+                }
+            });
+        }
+
+        function submitLocations() {
+            if (markers.length !== 5) {
+                alert("Please select exactly 5 locations.");
+                return;
+            }
+
+            const locations = markers.map(marker => ({
+                lat: marker.getPosition().lat(),
+                lng: marker.getPosition().lng()
+            }));
+
+            const blob = new Blob([JSON.stringify(locations, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "locations.json";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            alert("Locations saved! Now open the Tkinter app.");
+        }
+    </script>
+
+    <!-- ✅ Replace YOUR_API_KEY_HERE with your real Google Maps API key -->
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA_sZm7apBgrmdcwTd8ncusROGVpWsaTqU&callback=initMap" async defer></script>
+</body>
+</html>
